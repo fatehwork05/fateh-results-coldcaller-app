@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Fateh Results - Cold Caller</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #0f172a; color: #fff; }
+        .navbar { background: #000; padding: 1rem; border-bottom: 3px solid #00897b; }
+        .navbar h1 { color: #00897b; }
+        .container { max-width: 1200px; margin: 2rem auto; padding: 1rem; }
+        .auth-form { max-width: 400px; margin: 3rem auto; background: #1e293b; padding: 2rem; border-radius: 8px; }
+        .form-group { margin-bottom: 1rem; }
+        .form-group label { display: block; margin-bottom: 0.5rem; }
+        .form-group input { width: 100%; padding: 0.75rem; background: #0f172a; border: 1px solid #333; color: #fff; border-radius: 4px; }
+        .btn { width: 100%; padding: 0.75rem; background: #00897b; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        .btn:hover { background: #006b63; }
+        .dashboard { display: none; }
+        .dashboard.active { display: block; }
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin: 2rem 0; }
+        .stat-card { background: #1e293b; padding: 1.5rem; border-radius: 8px; border-left: 3px solid #00897b; }
+        .stat-card h3 { font-size: 0.9rem; color: #94a3b8; }
+        .stat-card .value { font-size: 2.5rem; color: #00897b; font-weight: bold; }
+        .card { background: #1e293b; padding: 1.5rem; border-radius: 8px; margin-bottom: 2rem; }
+        .leaderboard-item { display: flex; justify-content: space-between; padding: 0.75rem 0; border-bottom: 1px solid #333; }
+        .logout-btn { background: #dc2626; color: white; padding: 0.5rem 1rem; border: none; border-radius: 4px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <!-- NAVBAR -->
+    <div class="navbar">
+        <h1>Fateh Results Advisory</h1>
+        <p style="font-size: 0.9rem; color: #94a3b8;">Cold Caller Command Center</p>
+    </div>
+
+    <!-- LOGIN FORM -->
+    <div id="authSection" class="auth-form">
+        <h2>Login</h2>
+        <form id="authForm">
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" id="email" required>
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="password" required>
+            </div>
+            <button class="btn">Login</button>
+        </form>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="dashboardSection" class="dashboard active">
+        <div class="container">
+            <div style="text-align: right; margin-bottom: 2rem;">
+                <p id="userName"></p>
+                <button class="logout-btn" onclick="logout()">Logout</button>
+            </div>
+
+            <!-- STATS -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <h3>Today's Calls</h3>
+                    <div class="value" id="todayCalls">0</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Booked</h3>
+                    <div class="value" id="booked">0</div>
+                </div>
+                <div class="stat-card">
+                    <h3>This Week</h3>
+                    <div class="value" id="weekCalls">0</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Commission</h3>
+                    <div class="value" id="commission">$0</div>
+                </div>
+            </div>
+
+            <!-- LOG CALL FORM -->
+            <div class="card">
+                <h2>📞 Log a Call</h2>
+                <form id="callForm">
+                    <div class="form-group">
+                        <label>Company Name</label>
+                        <input type="text" id="company" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Phone</label>
+                        <input type="tel" id="phone" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Outcome</label>
+                        <select id="outcome" required style="width: 100%; padding: 0.75rem; background: #0f172a; border: 1px solid #333; color: #fff;">
+                            <option value="">Select...</option>
+                            <option value="interested">Interested</option>
+                            <option value="callback">Callback</option>
+                            <option value="not_interested">Not Interested</option>
+                        </select>
+                    </div>
+                    <label style="display: flex; gap: 0.5rem;">
+                        <input type="checkbox" id="bookedCheck">
+                        <span>Booked?</span>
+                    </label>
+                    <button type="submit" class="btn" style="margin-top: 1rem;">Log Call</button>
+                </form>
+            </div>
+
+            <!-- LEADERBOARD -->
+            <div class="card">
+                <h2>🏆 Leaderboard</h2>
+                <div id="leaderboard"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let calls = JSON.parse(localStorage.getItem('calls')) || [];
+        let user = JSON.parse(localStorage.getItem('user')) || null;
+
+        // Show dashboard if logged in
+        if (user) {
+            showDashboard();
+        }
+
+        // Login
+        document.getElementById('authForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            user = {
+                id: Math.random(),
+                email: document.getElementById('email').value,
+                name: document.getElementById('email').value.split('@')[0]
+            };
+            localStorage.setItem('user', JSON.stringify(user));
+            document.getElementById('authSection').style.display = 'none';
+            showDashboard();
+        });
+
+        // Log call
+        document.getElementById('callForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const call = {
+                id: Math.random(),
+                userId: user.id,
+                company: document.getElementById('company').value,
+                phone: document.getElementById('phone').value,
+                outcome: document.getElementById('outcome').value,
+                booked: document.getElementById('bookedCheck').checked,
+                date: new Date().toLocaleDateString()
+            };
+            calls.push(call);
+            localStorage.setItem('calls', JSON.stringify(calls));
+            document.getElementById('callForm').reset();
+            updateStats();
+            alert('Call logged!');
+        });
+
+        function showDashboard() {
+            document.getElementById('authSection').style.display = 'none';
+            document.getElementById('dashboardSection').classList.add('active');
+            document.getElementById('userName').textContent = user.name;
+            updateStats();
+        }
+
+        function updateStats() {
+            const today = new Date().toLocaleDateString();
+            const todayCalls = calls.filter(c => c.date === today && c.userId === user.id);
+            const allCalls = calls.filter(c => c.userId === user.id);
+            
+            document.getElementById('todayCalls').textContent = todayCalls.length;
+            document.getElementById('booked').textContent = todayCalls.filter(c => c.booked).length;
+            document.getElementById('weekCalls').textContent = allCalls.length;
+            document.getElementById('commission').textContent = '$' + (allCalls.filter(c => c.booked).length * 150);
+            
+            // Leaderboard
+            const stats = {};
+            calls.forEach(c => {
+                if (!stats[c.userId]) stats[c.userId] = { calls: 0, booked: 0 };
+                stats[c.userId].calls++;
+                if (c.booked) stats[c.userId].booked++;
+            });
+            
+            const lb = Object.entries(stats)
+                .map(([id, s], i) => `<div class="leaderboard-item"><strong>#${i+1}</strong><span>${s.calls} calls / ${s.booked} booked</span></div>`)
+                .join('');
+            
+            document.getElementById('leaderboard').innerHTML = lb || 'No calls yet';
+        }
+
+        function logout() {
+            localStorage.removeItem('user');
+            user = null;
+            document.getElementById('authSection').style.display = 'block';
+            document.getElementById('dashboardSection').classList.remove('active');
+            document.getElementById('authForm').reset();
+        }
+    </script>
+</body>
+</html>
